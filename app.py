@@ -179,12 +179,15 @@ async def decompose_gif(file: UploadFile = File(...)):
     index = 0
     
     for frame in ImageSequence.Iterator(gif_img):
+        # Decode first: animated WebP only fills in this frame's duration once the frame
+        # is loaded (before that Pillow 13 has none and Pillow 12 still has the previous one)
+        rgba_frame = frame.convert("RGBA")
+
         # Extract frame delay (ms), default to 100ms if not specified
         duration = frame.info.get("duration", 100)
         if duration <= 0:
             duration = 100
-            
-        rgba_frame = frame.convert("RGBA")
+
         b64_image = pil_to_base64(rgba_frame, format="PNG")
         
         frames.append({
